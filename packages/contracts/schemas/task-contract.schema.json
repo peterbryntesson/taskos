@@ -1,0 +1,568 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskos.dev/schemas/task-contract.schema.json",
+  "title": "Task Contract",
+  "description": "Canonical task contract for governed AI delegation with scope, permissions, validation, recourse, and evidence requirements.",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "contract_id",
+    "title",
+    "intent",
+    "task_characteristics",
+    "inputs",
+    "outputs",
+    "scope",
+    "permissions",
+    "delegation_policy",
+    "trust_requirements",
+    "monitoring_policy",
+    "validation",
+    "recourse",
+    "approvals",
+    "evidence",
+    "budget",
+    "execution",
+    "fixtures",
+    "metadata"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "type": "string",
+      "description": "Semantic version of the contract schema this instance conforms to."
+    },
+    "contract_id": {
+      "type": "string",
+      "description": "Stable unique identifier for this contract instance."
+    },
+    "title": {
+      "type": "string",
+      "description": "Human-readable summary of the delegated task."
+    },
+    "intent": {
+      "type": "object",
+      "required": ["objective", "definition_of_done"],
+      "additionalProperties": false,
+      "properties": {
+        "objective": {
+          "type": "string",
+          "description": "Core job to be completed."
+        },
+        "definition_of_done": {
+          "type": "string",
+          "description": "Concrete success criteria preventing vague completion claims."
+        }
+      }
+    },
+    "task_characteristics": {
+      "type": "object",
+      "required": ["criticality", "uncertainty", "verifiability", "reversibility", "contextuality", "subjectivity"],
+      "additionalProperties": false,
+      "properties": {
+        "criticality": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"],
+          "description": "Impact level if the task fails or produces incorrect output."
+        },
+        "uncertainty": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Degree of ambiguity or unknowns in the task."
+        },
+        "verifiability": {
+          "type": "string",
+          "enum": ["deterministic", "heuristic", "subjective"],
+          "description": "How objectively the output can be validated."
+        },
+        "reversibility": {
+          "type": "string",
+          "enum": ["fully_reversible", "partially_reversible", "irreversible"],
+          "description": "Whether the effects of the task can be undone."
+        },
+        "contextuality": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "How much domain or situational context is required."
+        },
+        "subjectivity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Degree to which success depends on subjective judgment."
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "required": ["task_brief"],
+      "additionalProperties": false,
+      "properties": {
+        "task_brief": {
+          "type": "string",
+          "description": "Canonical plain-English source task description."
+        },
+        "artifacts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "External files, URLs, or document references relevant to the task."
+        },
+        "assumptions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Predeclared assumptions the agent may rely on."
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "required": ["deliverables", "result_schema"],
+      "additionalProperties": false,
+      "properties": {
+        "deliverables": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Expected artifacts or messages produced by task execution."
+        },
+        "result_schema": {
+          "type": "object",
+          "description": "Embedded JSON Schema defining the machine-checkable output shape."
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["in_bounds", "out_of_bounds", "write_targets"],
+      "additionalProperties": false,
+      "properties": {
+        "in_bounds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Positive boundary for allowed work targets."
+        },
+        "out_of_bounds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Negative boundary for explicitly excluded targets."
+        },
+        "write_targets": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Files or paths the agent is allowed to modify."
+        }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "required": ["tools", "network", "side_effects"],
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "type": "array",
+          "description": "Allowed tools — plain string names or MCP-compatible tool definition objects.",
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Tool name matching MCP tool identifier."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Human-readable tool description."
+                  },
+                  "inputSchema": {
+                    "type": "object",
+                    "description": "JSON Schema for tool input, matching MCP inputSchema."
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "network": {
+          "type": "boolean",
+          "description": "Whether external network access is permitted."
+        },
+        "side_effects": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Declared side effects the task may produce (e.g., workspace_file_edits)."
+        },
+        "permitted_edits": {
+          "type": "array",
+          "description": "Fine-grained edit policy at file granularity.",
+          "items": {
+            "type": "object",
+            "required": ["path", "allowed_operations"],
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Relative file path subject to the edit policy."
+              },
+              "allowed_operations": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Permitted edit operations on the target file."
+              },
+              "forbidden_literals": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Literal strings that must not appear in the edited file."
+              }
+            }
+          }
+        }
+      }
+    },
+    "delegation_policy": {
+      "type": "object",
+      "required": ["autonomy_mode", "subdelegation_allowed", "authority_scope", "responsibility_scope"],
+      "additionalProperties": false,
+      "properties": {
+        "autonomy_mode": {
+          "type": "string",
+          "enum": ["full_autonomy", "supervised", "approval_required"],
+          "description": "Level of autonomy granted to the executing agent."
+        },
+        "subdelegation_allowed": {
+          "type": "boolean",
+          "description": "Whether the agent may delegate subtasks to other agents."
+        },
+        "authority_scope": {
+          "type": "string",
+          "description": "Bounds of the authority transferred to the agent."
+        },
+        "responsibility_scope": {
+          "type": "string",
+          "description": "Bounds of accountability retained by the delegator."
+        }
+      }
+    },
+    "trust_requirements": {
+      "type": "object",
+      "required": ["minimum_trust_tier", "required_capability_credentials"],
+      "additionalProperties": false,
+      "properties": {
+        "minimum_trust_tier": {
+          "type": "string",
+          "description": "Minimum trust tier the executing agent must satisfy."
+        },
+        "required_capability_credentials": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Capability credentials the agent must present."
+        }
+      }
+    },
+    "monitoring_policy": {
+      "type": "object",
+      "required": ["target_level", "observability_mode", "transparency_level", "topology", "cadence"],
+      "additionalProperties": false,
+      "properties": {
+        "target_level": {
+          "type": "string",
+          "description": "Monitoring depth target (e.g., step-by-step, summary-only)."
+        },
+        "observability_mode": {
+          "type": "string",
+          "description": "How execution telemetry is captured (e.g., tracing, logging)."
+        },
+        "transparency_level": {
+          "type": "string",
+          "description": "How much execution detail is visible to the delegator."
+        },
+        "topology": {
+          "type": "string",
+          "enum": ["single_agent", "plan_then_execute", "supervisor_worker"],
+          "description": "Execution topology for monitoring configuration."
+        },
+        "cadence": {
+          "type": "string",
+          "description": "Reporting cadence (e.g., real-time, on-completion)."
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "required": ["checks", "fail_on", "hooks"],
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Named validation checks to execute."
+        },
+        "fail_on": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Conditions that trigger a hard stop."
+        },
+        "hooks": {
+          "type": "array",
+          "description": "Deterministic validator entry points.",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "entrypoint", "target", "severity"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique validator hook identifier."
+              },
+              "kind": {
+                "type": "string",
+                "description": "Hook type (e.g., python_function)."
+              },
+              "entrypoint": {
+                "type": "string",
+                "description": "Module path and function for the validator."
+              },
+              "target": {
+                "type": "string",
+                "description": "File or artifact the validator operates on."
+              },
+              "severity": {
+                "type": "string",
+                "enum": ["error", "warning", "info"],
+                "description": "Severity level of validation findings."
+              }
+            }
+          }
+        }
+      }
+    },
+    "recourse": {
+      "type": "object",
+      "required": ["on_validation_failure", "on_tool_denial", "on_ambiguity"],
+      "additionalProperties": false,
+      "properties": {
+        "on_validation_failure": {
+          "type": "string",
+          "description": "Recourse action when validation fails.",
+          "enum": ["retry_same_backend", "retry_with_tighter_constraints", "escalate_to_human", "downgrade_to_report_only", "abort"]
+        },
+        "on_tool_denial": {
+          "type": "string",
+          "description": "Recourse action when a tool request is denied.",
+          "enum": ["retry_same_backend", "retry_with_tighter_constraints", "escalate_to_human", "downgrade_to_report_only", "abort"]
+        },
+        "on_ambiguity": {
+          "type": "string",
+          "description": "Recourse action when the task is ambiguous.",
+          "enum": ["retry_same_backend", "retry_with_tighter_constraints", "escalate_to_human", "downgrade_to_report_only", "abort"]
+        },
+        "rules": {
+          "type": "array",
+          "description": "Fine-grained recourse rules keyed by validator outcomes.",
+          "items": {
+            "type": "object",
+            "required": ["id", "when", "action"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "when": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "action": {
+                "type": "string"
+              },
+              "max_attempts": {
+                "type": "integer"
+              },
+              "stop_if_same_finding_repeats": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "approvals": {
+      "type": "object",
+      "required": ["checkpoints"],
+      "additionalProperties": false,
+      "properties": {
+        "checkpoints": {
+          "type": "array",
+          "description": "Approval gates in the execution lifecycle.",
+          "items": {
+            "type": "object",
+            "required": ["id", "trigger", "required", "artifact", "on_approve", "on_reject"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique checkpoint identifier."
+              },
+              "trigger": {
+                "type": "string",
+                "description": "Lifecycle event that triggers this checkpoint."
+              },
+              "required": {
+                "type": "boolean",
+                "description": "Whether approval is mandatory."
+              },
+              "artifact": {
+                "type": "string",
+                "description": "Artifact type being approved (e.g., candidate_patch_digest)."
+              },
+              "on_approve": {
+                "type": "string",
+                "description": "Action taken when approval is granted."
+              },
+              "on_reject": {
+                "type": "string",
+                "description": "Action taken when approval is denied."
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["requirements"],
+      "additionalProperties": false,
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Minimum evidence artifacts that must be retained."
+        },
+        "references": {
+          "type": "array",
+          "description": "Concrete artifact references for the evidence pack.",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "path"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["max_runtime_seconds", "max_steps"],
+      "additionalProperties": false,
+      "properties": {
+        "max_runtime_seconds": {
+          "type": "integer",
+          "description": "Maximum wall-clock time in seconds."
+        },
+        "max_steps": {
+          "type": "integer",
+          "description": "Maximum execution steps to prevent agent thrash."
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "required": ["backend_targets"],
+      "additionalProperties": false,
+      "properties": {
+        "backend_targets": {
+          "type": "array",
+          "description": "Target executor backends — plain string shorthand or MCP-aware objects.",
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "required": ["backend"],
+                "additionalProperties": false,
+                "properties": {
+                  "backend": {
+                    "type": "string",
+                    "description": "Backend executor identifier."
+                  },
+                  "mcp_server": {
+                    "type": "string",
+                    "description": "MCP server name when the backend is MCP-compatible."
+                  },
+                  "mcp_server_config": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "MCP server configuration parameters."
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "topology": {
+          "type": "string",
+          "enum": ["single_agent", "plan_then_execute", "supervisor_worker"],
+          "description": "Execution topology."
+        }
+      }
+    },
+    "fixtures": {
+      "type": "object",
+      "required": ["fixture_root", "seed_repo_root", "expected_repo_root", "target_file", "working_copy_strategy"],
+      "additionalProperties": false,
+      "properties": {
+        "fixture_root": {
+          "type": "string",
+          "description": "Root directory of the fixture set."
+        },
+        "seed_repo_root": {
+          "type": "string",
+          "description": "Path to the seeded failing fixture."
+        },
+        "expected_repo_root": {
+          "type": "string",
+          "description": "Path to the expected repaired fixture."
+        },
+        "target_file": {
+          "type": "string",
+          "description": "Relative path to the file under test."
+        },
+        "working_copy_strategy": {
+          "type": "string",
+          "description": "How the runtime creates a working copy from the seed."
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["created_at"],
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of contract creation."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Owner or author of the contract."
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Tags for search and grouping."
+        }
+      }
+    }
+  }
+}

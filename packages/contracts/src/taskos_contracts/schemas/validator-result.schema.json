@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskos.dev/schemas/validator-result.schema.json",
+  "title": "Validator Result",
+  "description": "Normalized shape for schema, semantic, and policy-adjacent validator outputs.",
+  "type": "object",
+  "required": ["validator_id", "validator_type", "status", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "validator_id": {
+      "type": "string",
+      "description": "Unique identifier of the validator that produced this result."
+    },
+    "validator_type": {
+      "type": "string",
+      "description": "Category of validator (e.g., schema, semantic, policy)."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pass", "fail", "error", "skip"],
+      "description": "Overall validation outcome."
+    },
+    "findings": {
+      "type": "array",
+      "description": "Individual findings from the validator.",
+      "items": {
+        "type": "object",
+        "required": ["severity", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": ["error", "warning", "info"],
+            "description": "Finding severity level."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable finding description."
+          },
+          "path": {
+            "type": "string",
+            "description": "JSON path or file location of the finding."
+          },
+          "rule_id": {
+            "type": "string",
+            "description": "Rule identifier that triggered the finding."
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "string",
+      "description": "File or artifact the validator operated on."
+    },
+    "executed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of validation execution."
+    }
+  }
+}

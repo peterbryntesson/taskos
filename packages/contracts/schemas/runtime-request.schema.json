@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskos.dev/schemas/runtime-request.schema.json",
+  "title": "Runtime Request",
+  "description": "Binds a published contract version to a specific execution attempt, input artifact set, environment, and operator context.",
+  "type": "object",
+  "required": ["request_id", "contract_ref", "input_artifacts", "requested_backend", "risk_posture", "operator", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "description": "Unique identifier for this runtime request."
+    },
+    "contract_ref": {
+      "type": "object",
+      "required": ["contract_id", "contract_version"],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": {
+          "type": "string",
+          "description": "Reference to the contract being executed."
+        },
+        "contract_version": {
+          "type": "string",
+          "description": "Version of the referenced contract."
+        }
+      }
+    },
+    "input_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Input artifacts bound to this execution attempt."
+    },
+    "requested_backend": {
+      "type": "string",
+      "description": "Backend executor identifier for this request."
+    },
+    "risk_posture": {
+      "type": "string",
+      "enum": ["conservative", "moderate", "aggressive"],
+      "description": "Risk tolerance posture for this execution."
+    },
+    "operator": {
+      "type": "string",
+      "description": "Identity of the operator initiating the request."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of request creation."
+    }
+  }
+}

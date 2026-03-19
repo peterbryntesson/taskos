@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskos.dev/schemas/evidence-manifest.schema.json",
+  "title": "Evidence Manifest",
+  "description": "Digest-indexed manifest for an evidence pack with shared-artifact provenance fields.",
+  "type": "object",
+  "required": [
+    "manifest_id",
+    "manifest_version",
+    "contract_version",
+    "renderer_version",
+    "runtime_version",
+    "validator_versions",
+    "policy_bundle_version",
+    "contract_ref",
+    "request_ref",
+    "artifacts",
+    "outcome",
+    "created_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "manifest_id": {
+      "type": "string",
+      "description": "Unique identifier for this evidence manifest."
+    },
+    "manifest_version": {
+      "type": "string",
+      "description": "Version of the evidence manifest schema."
+    },
+    "contract_version": {
+      "type": "string",
+      "description": "Version of the contract that governed this execution."
+    },
+    "renderer_version": {
+      "type": "string",
+      "description": "Version of the backend renderer used."
+    },
+    "runtime_version": {
+      "type": "string",
+      "description": "Version of the runtime that orchestrated this execution."
+    },
+    "validator_versions": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Map of validator ID to validator version used during execution."
+    },
+    "policy_bundle_version": {
+      "type": "string",
+      "description": "Version of the policy bundle evaluated."
+    },
+    "contract_ref": {
+      "type": "object",
+      "required": ["contract_id", "contract_version"],
+      "additionalProperties": false,
+      "properties": {
+        "contract_id": { "type": "string" },
+        "contract_version": { "type": "string" }
+      }
+    },
+    "request_ref": {
+      "type": "object",
+      "required": ["request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "request_id": { "type": "string" }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "description": "Digest-indexed evidence artifacts.",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "path", "digest"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Artifact identifier."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Artifact category (e.g., input_fixture, candidate_output, validator_report)."
+          },
+          "path": {
+            "type": "string",
+            "description": "Relative path to the artifact."
+          },
+          "digest": {
+            "type": "string",
+            "description": "Content digest (e.g., sha256:abcdef...)."
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["success", "failure", "aborted"],
+      "description": "Final execution outcome."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of manifest creation."
+    }
+  }
+}

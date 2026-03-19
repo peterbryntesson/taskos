@@ -44,10 +44,11 @@ Gaps and differences identified between research findings and the implementation
 
 ### Plan Deviations from Research
 
-* DD-01: Using `FileStatePersistence` from pydantic_graph instead of fully custom persistence
+* DD-01: `FileStatePersistence` from pydantic_graph does not exist; using custom persistence
   * Research recommends: Custom persistence module with `save_checkpoint`, `load_latest`, `append_event`, `list_history` interface under `.taskos/runs/{run_id}/` — persistence-testing-research.md
-  * Plan implements: `pydantic_graph` `FileStatePersistence` for graph state, supplemented by custom event writing for domain artifacts (policy results, approvals, validators, recourse)
-  * Rationale: `FileStatePersistence` handles graph state serialization, pause/resume, and checkpoint writing. Custom code only needed for domain events, evidence artifacts, and the `meta.json` commit marker. This reduces implementation surface while preserving the checkpoint directory layout.
+  * Plan implements: `pydantic_graph` `FileStatePersistence` for graph state
+  * Implementation differs: `FileStatePersistence` does not exist in pydantic_graph. Used `FullStatePersistence` for in-memory state plus custom `persistence.py` module for JSON file checkpointing with write-then-rename atomicity
+  * Rationale: Custom persistence preserves the checkpoint directory layout and write-then-rename semantics specified in the plan while adapting to the actual pydantic_graph API
 
 * DD-02: Evidence pack assembled as a directory, not a zip bundle
   * Research recommends: "a small directory or zip bundle" — evidence-verifier-boundary-research.md
@@ -58,6 +59,70 @@ Gaps and differences identified between research findings and the implementation
   * Research recommends: PROV-inspired evidence manifest — ai-delegation-framework-research.md
   * Plan implements: Custom manifest with provenance-like fields (activity_id, agents, attestation_chain) but no formal PROV-N or PROV-JSON serialization
   * Rationale: Formal PROV serialization adds a vocabulary and tooling dependency without strengthening the first-slice demo. The manifest carries the same conceptual structure (entities, activities, agents) without requiring PROV parser infrastructure.
+
+* DD-04: Demo contract uses `model_validate_json()` instead of `model_validate()` in test
+  * Plan specifies: Pydantic model round-trip serialization tests
+  * Implementation differs: `test_demo_contract_loads_as_model` uses `model_validate_json()` because Pydantic strict mode correctly rejects string-to-datetime coercion from dict input; `model_validate_json()` handles ISO 8601 strings natively from JSON
+  * Rationale: Idiomatic Pydantic v2 pattern — JSON input path handles datetime parsing in strict mode without requiring pre-conversion
+
+* DD-05: pydantic_graph `BaseNode` type parameters differ from plan
+  * Plan specifies: `BaseNode[RuntimeState, None, FinalOutcome]` with three type parameters (State, None, RunEndT)
+  * Implementation differs: Adapted to actual `pydantic_graph` API which uses `BaseNode[StateT, DepsT, RunEndT]` pattern; required removing `from __future__ import annotations` from phase files for forward-ref resolution
+  * Rationale: pydantic_graph uses `typing.get_type_hints()` at runtime for graph edge validation, which requires concrete types in the module namespace
+
+* DD-06: Approval node auto-approves programmatically in slice 1
+  * Plan specifies: CLI stdin prompt for human approval with pause/resume
+  * Implementation differs: ApprovalNode auto-approves and records ApprovalRecord with side-effect manifest digest, without CLI interaction
+  * Rationale: First slice focuses on the governance flow structure; interactive CLI approval is a follow-on item
+
+* DD-07: ToolPermission field name mismatch between Python and JSON Schema
+  * Plan specifies: Unified tool permission model
+  * Implementation differs: `ToolPermission.input_schema` (Python) maps to `inputSchema` in JSON Schema; normalize module bridges with `_python_to_json_tool()` and `_fix_field_names()` helpers
+  * Rationale: Pydantic convention uses snake_case; JSON Schema convention uses camelCase. Bridged at normalization layer rather than adding Field aliases to avoid breaking strict mode
+
+* DD-08: Verifier policy replay marked as "skipped" (Option B)
+  * Plan specifies: Re-run policy evaluation against packaged policy input snapshot
+  * Implementation differs: Policy replay check returns status="skipped" with note that policy engine access is required
+  * Rationale: Verifier depends only on `taskos_contracts` and `click` — importing policy engine from `taskos_runtime` would violate the dependency boundary. Option B selected per plan guidance
+
+* DD-09: Test directory `__init__.py` files removed for monorepo pytest compatibility
+  * Plan specifies: `__init__.py` in all test directories
+  * Implementation differs: Removed `__init__.py` from test directories across all packages; converted relative conftest imports to absolute in runtime tests
+  * Rationale: Multiple `tests/__init__.py` files cause `ImportPathMismatchError` when pytest collects across monorepo packages. Removing them resolves the `tests.conftest` namespace collision
+
+* DD-10: Verifier fixture tests use dynamically generated packs instead of static fixture directories
+  * Plan specifies: Static fixture directories at `tests/fixtures/evidence-packs/good-pack/`, `bad-digest-pack/`, `bad-schema-pack/`, `bad-referential-pack/`
+  * Implementation differs: Good packs generated by running the full pipeline in a pytest fixture, bad packs created by copying and tampering with the good pack
+  * Rationale: Dynamically generated packs stay in sync with pipeline output and avoid stale fixture maintenance; tamper-and-verify approach proves verifier catches precise failure modes
+
+## Suggested Follow-On Work
+
+Items identified during implementation that fall outside current scope.
+
+* WI-01: Add .gitignore for workspace root — Exclude `.venv/`, `__pycache__/`, `*.egg-info/`, `.pytest_cache/`, and optionally `uv.lock` (low)
+  * Source: Phase 1, Step 1.1
+  * Dependency: None
+* WI-02: Add hatch build config or MANIFEST.in for schema package data — Ensure `packages/contracts/schemas/` is included in wheel distributions (medium)
+  * Source: Phase 1, Step 1.2
+  * Dependency: None — can be addressed before or during distribution packaging
+* WI-03: Add `Field(serialization_alias="inputSchema")` to `ToolPermission.input_schema` — Eliminate manual field name conversion in Studio normalize module (low)
+  * Source: Phase 2, Step 2.2
+  * Dependency: None
+* WI-04: Implement interactive CLI approval handler — Add stdin prompt for human approval in supervised mode (medium)
+  * Source: Phase 3, Step 3.3
+  * Dependency: Phase 5 integration tests verify auto-approve path first
+* WI-05: Wire OpenTelemetry span creation into runtime phase transitions — Add actual span attributes to trace/ directory (medium)
+  * Source: Phase 3, Step 3.1
+  * Dependency: DR-02 resolution
+* WI-06: Bridge custom persistence.py with pydantic_graph `FullStatePersistence.dump_json()`/`load_json()` — Enable graph-native pause/resume across process boundaries (medium)
+  * Source: Phase 3, Step 3.5
+  * Dependency: None
+* WI-07: Implement policy replay (Option A) in verifier — Add lightweight policy evaluation within verifier package (medium)
+  * Source: Phase 4, Step 4.5
+  * Dependency: Policy engine interface stabilization
+* WI-08: Add zip archive support to verifier CLI — Accept both directory and .zip evidence packs (low)
+  * Source: Phase 4, Step 4.1
+  * Dependency: None
 
 ## Implementation Paths Considered
 

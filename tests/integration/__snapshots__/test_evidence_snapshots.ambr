@@ -1,0 +1,44 @@
+# serializer version: 1
+# name: TestEvidenceManifestSnapshots.test_manifest_artifact_kinds[asyncio]
+  list([
+    'approval_record',
+    'candidate_output',
+    'contract',
+    'policy_decision',
+    'recourse_event',
+    'side_effect_manifest',
+    'trace',
+    'validator_report',
+  ])
+# ---
+# name: TestEvidenceManifestSnapshots.test_recourse_manifest_structure[asyncio]
+  dict({
+    'artifacts': 'list[13]',
+    'artifacts[0]_keys': list([
+      'digest',
+      'id',
+      'kind',
+      'path',
+    ]),
+    'contract_ref': dict({
+      'contract_id': 'str',
+      'contract_version': 'str',
+    }),
+    'contract_version': 'str',
+    'created_at': 'str',
+    'manifest_id': 'str',
+    'manifest_version': 'str',
+    'outcome': 'str',
+    'policy_bundle_version': 'str',
+    'renderer_version': 'str',
+    'request_ref': dict({
+      'request_id': 'str',
+    }),
+    'runtime_version': 'str',
+    'validator_versions': dict({
+      'policy.allowed_paths_only': 'str',
+      'policy.github_actions.explicit_permissions': 'str',
+      'yaml.parse': 'str',
+    }),
+  })
+# ---

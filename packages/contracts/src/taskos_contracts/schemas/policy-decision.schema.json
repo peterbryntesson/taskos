@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskos.dev/schemas/policy-decision.schema.json",
+  "title": "Policy Decision",
+  "description": "Structured allow, deny, and obligation outcomes from pre-run or post-run policy checks.",
+  "type": "object",
+  "required": ["decision_id", "phase", "decision", "violations", "obligations", "policy_id", "policy_version"],
+  "additionalProperties": false,
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "description": "Unique identifier for this policy decision."
+    },
+    "phase": {
+      "type": "string",
+      "enum": ["pre_execution", "post_execution"],
+      "description": "Runtime phase when the policy was evaluated."
+    },
+    "decision": {
+      "type": "string",
+      "enum": ["allow", "deny"],
+      "description": "Policy outcome."
+    },
+    "violations": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "List of policy violations detected."
+    },
+    "obligations": {
+      "type": "array",
+      "description": "Required actions before proceeding.",
+      "items": {
+        "type": "object",
+        "required": ["action", "description", "target"],
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Action identifier to perform."
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable description of the obligation."
+          },
+          "target": {
+            "type": "string",
+            "description": "JSON path or file reference targeted by the obligation."
+          }
+        }
+      }
+    },
+    "policy_id": {
+      "type": "string",
+      "description": "Identifier of the policy that produced this decision."
+    },
+    "policy_version": {
+      "type": "string",
+      "description": "Version of the policy that produced this decision."
+    }
+  }
+}

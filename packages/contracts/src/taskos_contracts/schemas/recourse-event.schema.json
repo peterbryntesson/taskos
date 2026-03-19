@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taskos.dev/schemas/recourse-event.schema.json",
+  "title": "Recourse Event",
+  "description": "Record of a recourse action taken during task execution.",
+  "type": "object",
+  "required": ["event_id", "trigger", "action_taken", "outcome", "timestamp"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "Unique identifier for this recourse event."
+    },
+    "trigger": {
+      "type": "string",
+      "description": "Condition or validator outcome that triggered recourse."
+    },
+    "action_taken": {
+      "type": "string",
+      "description": "Recourse action that was executed.",
+      "enum": ["retry_same_backend", "retry_with_tighter_constraints", "escalate_to_human", "downgrade_to_report_only", "abort", "repair_and_revalidate"]
+    },
+    "attempt_number": {
+      "type": "integer",
+      "description": "Which attempt this recourse event belongs to."
+    },
+    "input_digest": {
+      "type": "string",
+      "description": "Digest of the input that triggered recourse."
+    },
+    "output_digest": {
+      "type": "string",
+      "description": "Digest of the output produced after recourse."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["resolved", "escalated", "aborted"],
+      "description": "Outcome of the recourse action."
+    },
+    "details": {
+      "type": "string",
+      "description": "Human-readable explanation of the recourse event."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of the recourse event."
+    }
+  }
+}
